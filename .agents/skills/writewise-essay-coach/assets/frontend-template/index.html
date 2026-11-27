@@ -77,7 +77,7 @@
         <div class="header-actions">
           <span class="mode-pill">
             <span class="status-dot"></span>
-            本地初筛
+            <span id="mode-label">本地初筛</span>
           </span>
           <button class="avatar-button" type="button" aria-label="打开个人菜单">
             <span>YL</span>
@@ -144,7 +144,7 @@
               <p class="section-kicker">WRITING DESK</p>
               <h2>你的写作工作台</h2>
             </div>
-            <p class="studio-note">
+            <p class="studio-note" id="studio-note">
               <span class="live-dot"></span>
               内容仅保存在当前浏览器
             </p>
@@ -224,6 +224,26 @@
                   placeholder="可选；未填写时作文集只显示日期"
                 />
               </label>
+
+              <details class="task-context">
+                <summary>
+                  写作题目与图表
+                  <span>Agent 深度批改建议填写</span>
+                </summary>
+                <div class="task-context-body">
+                  <label class="sr-only" for="task-prompt">写作题目或任务要求</label>
+                  <textarea
+                    id="task-prompt"
+                    rows="3"
+                    placeholder="粘贴作文题目或写作要求。例如：The chart below shows..."
+                  ></textarea>
+                  <label class="chart-upload" for="task-image">
+                    <svg aria-hidden="true"><use href="#icon-clipboard"></use></svg>
+                    <span id="task-image-label">上传 Task 1 图表（可选）</span>
+                    <input id="task-image" type="file" accept="image/png,image/jpeg,image/webp" />
+                  </label>
+                </div>
+              </details>
 
               <div class="editor-paper">
                 <span class="sr-only" id="essay-label">输入英语作文</span>
@@ -325,6 +345,12 @@
                 <button class="report-tab" type="button" role="tab" aria-selected="false" data-tab="edits">
                   修改
                   <span id="edit-count-badge">7</span>
+                </button>
+                <button class="report-tab" type="button" role="tab" aria-selected="false" data-tab="diagnostics">
+                  用词用句
+                </button>
+                <button class="report-tab" type="button" role="tab" aria-selected="false" data-tab="upgrade">
+                  提分路径
                 </button>
                 <button class="report-tab" type="button" role="tab" aria-selected="false" data-tab="compare">
                   润色对比

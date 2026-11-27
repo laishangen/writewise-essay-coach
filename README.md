@@ -41,16 +41,36 @@
 
 本地规则不能完全替代模型对文章语义和上下文的深度理解。需要完整的 AI 逐句分析时，请使用仓库中的 Codex Skill。
 
+如果希望直接在网页中调用 Agent 深度批改，可以启动仓库附带的本地桥接服务。它只监听 `127.0.0.1`，复用当前电脑已经配置好的 Codex CLI 模型，不需要在网页中填写 API Key：
+
+```text
+双击 start-agent.bat
+```
+
+或在 PowerShell 中运行：
+
+```powershell
+node server/agent-bridge.js
+```
+
+然后打开：
+
+```text
+http://127.0.0.1:4180/
+```
+
+这个模式会把你输入的文章发送给当前 Codex CLI 所配置的模型提供方，例如 DeepSeek，并消耗你在该提供方账户中的额度。服务不会把文章上传到本项目作者的服务器。
+
 ## 为什么不需要 API Key
 
 Skill 是交给 Agent 读取的评分与改写规范，不包含模型，也不自行执行推理。用户在 Codex、Claude Code、Cursor、Copilot、Gemini 或其他支持项目指令/自定义 Skill 的 Agent 中调用它时，模型调用由该 Agent 自己的账户额度承担。
 
 因此这个仓库：
 
-- 不包含 AI 后端
-- 不要求填写 API Key
-- 不代理模型请求
-- 网页只提供无需联网模型调用的静态规则初筛
+- 不包含托管式 AI 后端，也不需要访客向网页填写 API Key
+- 本地 Agent 模式直接复用运行者自己的 Codex CLI 配置
+- GitHub Pages 公开版只提供无需联网模型调用的静态规则初筛
+- 访问者调用模型时消耗的是访问者自己的账户额度
 
 ## 跨 Agent 使用
 
@@ -97,6 +117,14 @@ python -m http.server 4173 --directory docs
 
 打开 `http://127.0.0.1:4173/`。网页使用本地规则初筛，不需要 API Key；完整的上下文分析、用词用句诊断和高分升级由 Agent 加载 Skill 后完成。
 
+运行网页 + 本地 Agent：
+
+```powershell
+node server/agent-bridge.js
+```
+
+打开 `http://127.0.0.1:4180/`。点击“检查作文”后，桥接服务会启动 `codex exec`，加载 `.agents/skills/writewise-essay-coach/SKILL.md`，并根据当前 Codex 配置调用模型。`codex login status` 显示未登录，不一定表示不可用；只要 `config.toml` 中配置了可用的自定义模型提供方，就可以正常运行。
+
 ## Skill 批改输出内容
 
 Agent 调用 Skill 后应输出六部分：
@@ -121,6 +149,8 @@ Agent 调用 Skill 后应输出六部分：
 ```text
 writewise-essay-coach/
 ├─ docs/                         # 静态网站与预览截图
+├─ server/agent-bridge.js        # 仅本机使用的 Codex Agent 桥接服务
+├─ start-agent.bat               # Windows 一键启动本地 Agent
 ├─ .agents/skills/
 │  └─ writewise-essay-coach/     # Codex Skill
 ├─ AGENTS.md                     # 通用 Agent 入口

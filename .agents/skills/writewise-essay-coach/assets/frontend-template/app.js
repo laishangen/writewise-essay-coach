@@ -527,6 +527,9 @@ However, some people are worried that students will depend on AI too much. Altho
   const els = {
     essay: document.getElementById("essay-input"),
     essayTitle: document.getElementById("essay-title"),
+    taskPrompt: document.getElementById("task-prompt"),
+    taskImage: document.getElementById("task-image"),
+    taskImageLabel: document.getElementById("task-image-label"),
     wordCount: document.getElementById("word-count"),
     charCount: document.getElementById("char-count"),
     savedState: document.getElementById("saved-state"),
@@ -560,6 +563,8 @@ However, some people are worried that students will depend on AI too much. Altho
     standardName: document.getElementById("standard-name"),
     standardMeta: document.getElementById("standard-meta"),
     standardFocus: document.getElementById("standard-focus"),
+    modeLabel: document.getElementById("mode-label"),
+    studioNote: document.getElementById("studio-note"),
     tabs: [...document.querySelectorAll(".report-tab")],
     levelChips: [...document.querySelectorAll(".level-chip")],
     historyButton: document.getElementById("history-button"),
@@ -577,7 +582,9 @@ However, some people are worried that students will depend on AI too much. Altho
   let isCorrecting = false;
   let correctionVersion = 0;
   let activeAnnotation = null;
+  let currentAnnotations = [];
   let currentDraftId = createDraftId();
+  let currentTaskImage = null;
 
   function escapeHtml(value) {
     return String(value ?? "")
@@ -650,6 +657,7 @@ However, some people are worried that students will depend on AI too much. Altho
     const dirty =
       saved.title !== getEssayTitle() ||
       saved.text !== getEssayText() ||
+      (saved.taskPrompt || "") !== els.taskPrompt.value.trim() ||
       saved.level !== currentLevel;
     return { saved, dirty };
   }
@@ -714,6 +722,7 @@ However, some people are worried that students will depend on AI too much. Altho
       const unchanged =
         current.title === getEssayTitle() &&
         current.text === text &&
+        (current.taskPrompt || "") === els.taskPrompt.value.trim() &&
         current.level === currentLevel;
       if (unchanged) {
         items.splice(index, 1);
@@ -728,6 +737,7 @@ However, some people are worried that students will depend on AI too much. Altho
         ...current,
         title: getEssayTitle(),
         text,
+        taskPrompt: els.taskPrompt.value.trim(),
         level: currentLevel,
         savedAt: new Date().toISOString()
       };
@@ -743,6 +753,7 @@ However, some people are worried that students will depend on AI too much. Altho
       id: currentDraftId,
       title: getEssayTitle(),
       text,
+      taskPrompt: els.taskPrompt.value.trim(),
       level: currentLevel,
       savedAt: new Date().toISOString()
     });
@@ -767,6 +778,10 @@ However, some people are worried that students will depend on AI too much. Altho
 
     currentDraftId = item.id;
     els.essayTitle.value = item.title || "";
+    els.taskPrompt.value = item.taskPrompt || "";
+    currentTaskImage = null;
+    els.taskImage.value = "";
+    els.taskImageLabel.textContent = "上传 Task 1 图表（可选）";
     setEssayText(item.text);
     setLevel(item.level && STANDARDS[item.level] ? item.level : "四级");
     hideInlineCorrection();
@@ -789,8 +804,25 @@ However, some people are worried that students will depend on AI too much. Altho
     els.inlineCorrection.hidden = true;
   }
 
-  function showEditorAnnotations(errors, text = getEssayText()) {
-    const { html, counts } = buildAnnotatedEssay(text, errors);
+  function showEditorAnnotations(result, text = getEssayText()) {
+    const errors = Array.isArray(result) ? result : result?.errors || [];
+    const diagnostics = Array.isArray(result) ? [] : result?.diagnostics || [];
+    currentAnnotations = [
+      ...errors.map((item) => ({
+        ...item,
+        kind: getAnnotationKind(item)
+      })),
+      ...diagnostics
+        .filter((item) => String(item?.better || "").trim())
+        .map((item) => ({
+          ...item,
+          corrected: item.better,
+          reason: item.issue || "",
+          label: item.dimension || "可优化表达",
+          kind: "improve"
+        }))
+    ];
+    const { html, counts } = buildAnnotatedEssay(text, currentAnnotations);
     els.essay.innerHTML = html;
     const markedCount = Object.values(counts).reduce((sum, count) => sum + count, 0);
     els.annotationLegend.hidden = markedCount === 0;
@@ -843,6 +875,7 @@ However, some people are worried that students will depend on AI too much. Altho
       try {
         localStorage.setItem("writewise-draft", getEssayText());
         localStorage.setItem("writewise-draft-title", getEssayTitle());
+        localStorage.setItem("writewise-task-prompt", els.taskPrompt.value);
         localStorage.setItem("writewise-draft-id", currentDraftId);
         els.savedState.textContent = "已自动保存";
         els.savedState.classList.add("visible");
@@ -915,6 +948,8 @@ However, some people are worried that students will depend on AI too much. Altho
     const renderers = {
       overview: renderOverview,
       edits: renderEdits,
+      diagnostics: renderDiagnostics,
+      upgrade: renderUpgradePlan,
       compare: renderCompare,
       tips: renderTips
     };
@@ -1073,10 +1108,13 @@ However, some people are worried that students will depend on AI too much. Altho
   }
 
   function getAnnotationKind(error) {
-    const label = error.label || "";
-    if (label.includes("中式英语") && /语法/.test(label)) return "both";
-    if (label.includes("中式英语")) return "chinglish";
-    if (/标准适配|语体不当|表达优化|句子表达|用词与表达|用词与指代/.test(label)) {
+    if (error.kind) return error.kind;
+    const label = String(error.label || "");
+    const chinglish = /中式英语|chinglish/i.test(label);
+    const grammar = /语法|grammar|拼写|spelling|词形|verb form|tense|agreement|sentence structure|句子结构/i.test(label);
+    if (chinglish && grammar) return "both";
+    if (chinglish) return "chinglish";
+    if (/标准适配|语体不当|表达优化|句子表达|用词与表达|用词与指代|improve|style|collocation|word choice/i.test(label)) {
       return "improve";
     }
     return "grammar";
@@ -1131,6 +1169,86 @@ However, some people are worried that students will depend on AI too much. Altho
     });
     html += formatEssay(text.slice(cursor));
     return { html, counts };
+  }
+
+  function renderDiagnostics() {
+    const diagnostics = currentResult.diagnostics || [];
+    const standardName = STANDARDS[currentResult.level || currentLevel].name;
+    if (!diagnostics.length) {
+      return `
+        <div class="report-pane-heading">
+          <div>
+            <h4>用词用句诊断</h4>
+            <p>${escapeHtml(standardName)} · 深层 Agent 分析</p>
+          </div>
+        </div>
+        <p class="report-empty-detail">当前报告没有用词用句诊断。Agent 深度检查会单独指出精准度、搭配、语域、重复、句式和信息流问题。</p>`;
+    }
+    return `
+      <div class="report-pane-heading">
+        <div>
+          <h4>用词用句诊断</h4>
+          <p>${escapeHtml(standardName)} · 按评分项定位可提升之处</p>
+        </div>
+        <span class="count-label">${diagnostics.length} 项</span>
+      </div>
+      <div class="diagnostic-list">
+        ${diagnostics
+          .map(
+            (item) => `
+          <article class="diagnostic-card">
+            <div class="diagnostic-head">
+              <strong>${escapeHtml(item.position || "全文")}</strong>
+              <span class="diagnostic-tag">${escapeHtml(item.dimension || "表达诊断")}</span>
+            </div>
+            <p class="diagnostic-original">“${escapeHtml(item.original || "")}”</p>
+            <p><strong>问题：</strong>${escapeHtml(item.issue || "")}</p>
+            <p class="diagnostic-better">“${escapeHtml(item.better || "")}”</p>
+            <p><strong>影响：</strong>${escapeHtml(item.rubric || standardName)}</p>
+          </article>`
+          )
+          .join("")}
+      </div>`;
+  }
+
+  function renderUpgradePlan() {
+    const plan = currentResult.upgrade_plan || [];
+    const standardName = STANDARDS[currentResult.level || currentLevel].name;
+    if (!plan.length) {
+      return `
+        <div class="report-pane-heading">
+          <div>
+            <h4>高分升级路径</h4>
+            <p>${escapeHtml(standardName)} · 按真实提分收益排序</p>
+          </div>
+        </div>
+        <p class="report-empty-detail">当前报告没有提分路径。Agent 深度检查会给出改前、改后、评分项影响和可迁移规则。</p>`;
+    }
+    return `
+      <div class="report-pane-heading">
+        <div>
+          <h4>高分升级路径</h4>
+          <p>${escapeHtml(standardName)} · 先修复最限制分数的环节</p>
+        </div>
+        <span class="count-label">${plan.length} 步</span>
+      </div>
+      <div class="upgrade-list">
+        ${plan
+          .map(
+            (item, index) => `
+          <article class="upgrade-card">
+            <div class="upgrade-head">
+              <strong>${String(item.rank || index + 1).padStart(2, "0")} · ${escapeHtml(item.criterion || "评分提升")}</strong>
+              <span class="upgrade-tag">${escapeHtml(item.gain || "upgrade")}</span>
+            </div>
+            <p class="upgrade-before">改前：“${escapeHtml(item.before || "")}”</p>
+            <p class="upgrade-after">改后：“${escapeHtml(item.after || "")}”</p>
+            <p><strong>为什么：</strong>${escapeHtml(item.why || "")}</p>
+            <p><strong>可迁移规则：</strong>${escapeHtml(item.rule || "")}</p>
+          </article>`
+          )
+          .join("")}
+      </div>`;
   }
 
   function renderCompare() {
@@ -1599,6 +1717,8 @@ However, some people are worried that students will depend on AI too much. Altho
 
     return {
       errors: visibleErrors,
+      diagnostics: [],
+      upgrade_plan: [],
       totalErrors: errors.length,
       polished,
       score: { total, grammar, vocabulary, sentence, logic },
@@ -1613,9 +1733,22 @@ However, some people are worried that students will depend on AI too much. Altho
     if (!result || typeof result !== "object" || result.error) {
       throw new Error(result?.error || "服务返回了无效结果");
     }
+    const seenErrors = new Set();
+    const errors = (Array.isArray(result.errors) ? result.errors : []).filter((item) => {
+      const label = String(item?.label || "");
+      if (/^(?:punctuation(?: format)?|spacing|标点格式|空格格式)$/i.test(label.trim())) return false;
+      const key = [item?.original, item?.corrected, label]
+        .map((value) => String(value || "").trim().toLowerCase())
+        .join("\u0000");
+      if (!key || seenErrors.has(key)) return false;
+      seenErrors.add(key);
+      return true;
+    });
     return {
-      errors: Array.isArray(result.errors) ? result.errors : [],
-      totalErrors: Array.isArray(result.errors) ? result.errors.length : 0,
+      errors,
+      diagnostics: Array.isArray(result.diagnostics) ? result.diagnostics : [],
+      upgrade_plan: Array.isArray(result.upgrade_plan) ? result.upgrade_plan : [],
+      totalErrors: errors.length,
       polished: typeof result.polished === "string" ? result.polished : originalText,
       score: result.score && typeof result.score === "object" ? result.score : {},
       suggestions: Array.isArray(result.suggestions) ? result.suggestions : [],
@@ -1625,32 +1758,60 @@ However, some people are worried that students will depend on AI too much. Altho
     };
   }
 
+  function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("无法读取图表图片"));
+      reader.readAsDataURL(file);
+    });
+  }
+
   async function requestCorrection(text, level) {
-    const endpoint = window.WRITEWISE_API_URL;
+    const endpoint =
+      window.WRITEWISE_AGENT_URL ||
+      (location.port === "4180" ? "/api/correct" : "");
     if (!endpoint) {
       await new Promise((resolve) => setTimeout(resolve, 1250));
       return localAnalyze(text, level);
     }
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
+    const timeout = setTimeout(() => controller.abort(), 240000);
     try {
+      const image = currentTaskImage
+        ? {
+            name: currentTaskImage.name,
+            mime: currentTaskImage.type,
+            dataUrl: await fileToDataUrl(currentTaskImage)
+          }
+        : null;
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           content: text,
-          level
+          level,
+          title: getEssayTitle(),
+          taskPrompt: els.taskPrompt.value.trim(),
+          image
         }),
         signal: controller.signal
       });
       if (!response.ok) {
-        throw new Error(`服务请求失败（${response.status}）`);
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Agent 请求失败（${response.status}）`);
       }
-      return normalizeApiResult(await response.json(), text, level);
+      const result = normalizeApiResult(await response.json(), text, level);
+      result.status = "Agent 检查";
+      return result;
     } catch (error) {
-      console.warn("API correction failed, using local demo analyzer.", error);
-      showToast("AI 服务暂不可用，已切换到本地演示分析");
+      console.warn("Agent correction failed, using local screening.", error);
+      showToast(
+        error.name === "AbortError"
+          ? "Agent 分析超时，已切换到本地初筛"
+          : `${error.message || "Agent 暂不可用"}，已切换到本地初筛`
+      );
       return localAnalyze(text, level);
     } finally {
       clearTimeout(timeout);
@@ -1695,7 +1856,7 @@ However, some people are worried that students will depend on AI too much. Altho
         status: result.status === "本地初筛" ? "本地初筛" : "已检查",
         tab: "overview"
       });
-      showEditorAnnotations(result.errors, content);
+      showEditorAnnotations(result, content);
       try {
         localStorage.setItem(
           "writewise-last-review",
@@ -1735,6 +1896,10 @@ However, some people are worried that students will depend on AI too much. Altho
   function loadSample() {
     currentDraftId = createDraftId();
     els.essayTitle.value = SAMPLE_TITLE;
+    els.taskPrompt.value = "";
+    els.taskImage.value = "";
+    currentTaskImage = null;
+    els.taskImageLabel.textContent = "上传 Task 1 图表（可选）";
     setEssayText(SAMPLE_ESSAY);
     updateCounts();
     els.savedState.textContent = "示例已载入";
@@ -1747,7 +1912,7 @@ However, some people are worried that students will depend on AI too much. Altho
       status: "示例",
       tab: "overview"
     });
-    showEditorAnnotations(result.errors, SAMPLE_ESSAY);
+    showEditorAnnotations(result, SAMPLE_ESSAY);
     els.correctLabel.textContent = "检查作文";
     syncFavoriteButton();
   }
@@ -1797,6 +1962,23 @@ However, some people are worried that students will depend on AI too much. Altho
     scheduleDraftSave();
   });
 
+  els.taskPrompt.addEventListener("input", scheduleDraftSave);
+
+  els.taskImage.addEventListener("change", () => {
+    const file = els.taskImage.files?.[0] || null;
+    if (file && file.size > 8 * 1024 * 1024) {
+      els.taskImage.value = "";
+      currentTaskImage = null;
+      els.taskImageLabel.textContent = "上传 Task 1 图表（可选）";
+      showToast("图表图片不能超过 8 MB");
+      return;
+    }
+    currentTaskImage = file;
+    els.taskImageLabel.textContent = file
+      ? `${file.name} · 已附加`
+      : "上传 Task 1 图表（可选）";
+  });
+
   els.essay.addEventListener("paste", (event) => {
     event.preventDefault();
     const text = event.clipboardData?.getData("text/plain") || "";
@@ -1814,7 +1996,7 @@ However, some people are worried that students will depend on AI too much. Altho
   els.essay.addEventListener("click", (event) => {
     const mark = event.target.closest("mark[data-error-index]");
     if (!mark || !currentResult) return;
-    const error = currentResult.errors[Number(mark.dataset.errorIndex)];
+    const error = currentAnnotations[Number(mark.dataset.errorIndex)];
     if (!error) return;
 
     activeAnnotation = { mark, error };
@@ -1908,6 +2090,10 @@ However, some people are worried that students will depend on AI too much. Altho
     }
     currentDraftId = createDraftId();
     els.essayTitle.value = "";
+    els.taskPrompt.value = "";
+    els.taskImage.value = "";
+    currentTaskImage = null;
+    els.taskImageLabel.textContent = "上传 Task 1 图表（可选）";
     setEssayText("");
     hideInlineCorrection();
     els.annotationLegend.hidden = true;
@@ -1996,7 +2182,11 @@ However, some people are worried that students will depend on AI too much. Altho
   });
 
   els.avatarButton.addEventListener("click", () => {
-    showToast("当前为本地规则初筛工作台，无需登录");
+    showToast(
+      isLocalAgentMode()
+        ? "当前使用你电脑上的 Codex 配置，无需在网页填写 API Key"
+        : "当前为本地规则初筛工作台，无需登录"
+    );
   });
 
   document.addEventListener("keydown", (event) => {
@@ -2030,20 +2220,24 @@ However, some people are worried that students will depend on AI too much. Altho
     let savedDraft = "";
     let savedTitle = "";
     let savedDraftId = "";
+    let savedTaskPrompt = "";
     try {
       const savedLevel = localStorage.getItem("writewise-level");
       if (savedLevel && STANDARDS[savedLevel]) currentLevel = savedLevel;
       savedDraft = localStorage.getItem("writewise-draft") || "";
       savedTitle = localStorage.getItem("writewise-draft-title") || "";
+      savedTaskPrompt = localStorage.getItem("writewise-task-prompt") || "";
       savedDraftId = localStorage.getItem("writewise-draft-id") || "";
     } catch {
       // Use the default standard when storage is unavailable.
     }
     setLevel(currentLevel);
+    updateRuntimeMode();
 
     if (savedDraft.trim() && savedDraft.trim() !== SAMPLE_ESSAY.trim()) {
       currentDraftId = savedDraftId || createDraftId();
       els.essayTitle.value = savedTitle;
+      els.taskPrompt.value = savedTaskPrompt;
       setEssayText(savedDraft);
       updateCounts();
       setReportState({
@@ -2061,6 +2255,27 @@ However, some people are worried that students will depend on AI too much. Altho
 
     renderCollection();
     syncFavoriteButton();
+  }
+
+  function isLocalAgentMode() {
+    return Boolean(window.WRITEWISE_AGENT_URL) || location.port === "4180";
+  }
+
+  function updateRuntimeMode() {
+    if (!isLocalAgentMode()) return;
+    els.modeLabel.textContent = "本地 Agent";
+    els.studioNote.lastChild.textContent = "作文会发送给你已配置的 Codex 模型";
+    const endpoint = window.WRITEWISE_AGENT_URL
+      ? window.WRITEWISE_AGENT_URL.replace(/\/api\/correct\/?$/, "/api/health")
+      : "/api/health";
+    fetch(endpoint, { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((health) => {
+        if (health?.available) els.modeLabel.textContent = "Agent 已连接";
+      })
+      .catch(() => {
+        els.modeLabel.textContent = "本地初筛";
+      });
   }
 
   init();
