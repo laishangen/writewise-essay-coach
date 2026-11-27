@@ -1,64 +1,62 @@
 (() => {
   "use strict";
 
-  const SAMPLE_ESSAY = `Should We Use AI in Education?
+  const SAMPLE_TITLE = "Should We Use AI in Education?";
 
-Nowadays, the development of artificial intelligence have changed the way we live and study. Students can easily to access a large amount of information on the Internet, and teachers may use intelligent tools to prepare their lessons. There have many advantages of this trend. For example, AI can help us answer questions quickly and make our daily life more easier.
+  const SAMPLE_ESSAY = `Nowadays, the development of artificial intelligence have changed the way we live and study. Students can easily to access a large amount of information on the Internet, and teachers may use intelligent tools to prepare their lessons. There have many advantages of this trend. For example, AI can help us answer questions quickly and make our daily life more easier.
 
 However, some people is worried that students will depend on AI too much. Although technology bring us convenience, but it may also weaken our ability to think independently. In my opinion, we should learning to use AI as a useful tool, and we must keep thinking by ourselves.`;
 
-  const SAMPLE_POLISHED = `Should We Use AI in Education?
-
-Nowadays, the development of artificial intelligence has changed the way we live and study. Students can easily access a large amount of information on the Internet, and teachers can use intelligent tools to prepare their lessons. This trend offers many advantages. For example, AI can help us answer questions quickly and make our daily lives easier.
+  const SAMPLE_POLISHED = `Nowadays, the development of artificial intelligence has changed the way we live and study. Students can easily access a large amount of information on the Internet, and teachers can use intelligent tools to prepare their lessons. This trend offers many advantages. For example, AI can help us answer questions quickly and make our daily lives easier.
 
 However, some people are worried that students will depend on AI too much. Although technology brings us convenience, it may also weaken our ability to think independently. In my opinion, we should learn to use AI as a useful tool while continuing to think for ourselves.`;
 
   const SAMPLE_RESULT = {
     errors: [
       {
-        position: "第 2 段 · 第 1 句",
+        position: "第 1 段 · 第 1 句",
         original: "the development ... have changed",
         corrected: "the development ... has changed",
         reason: "主语中心词 development 是单数，现在完成时的谓语应使用 has。",
         label: "主谓一致"
       },
       {
-        position: "第 2 段 · 第 2 句",
+        position: "第 1 段 · 第 2 句",
         original: "can easily to access",
         corrected: "can easily access",
         reason: "情态动词 can 后应直接接动词原形，不需要加 to。",
         label: "动词形式"
       },
       {
-        position: "第 2 段 · 第 3 句",
+        position: "第 1 段 · 第 3 句",
         original: "There have many advantages",
         corrected: "There are many advantages",
         reason: "表示“存在”时使用 There be 结构，复数名词搭配 are。",
         label: "固定结构"
       },
       {
-        position: "第 2 段 · 第 4 句",
+        position: "第 1 段 · 第 4 句",
         original: "more easier",
         corrected: "much easier",
         reason: "easier 本身已是比较级，不能用 more 重复修饰。",
         label: "比较级"
       },
       {
-        position: "第 3 段 · 第 2 句",
+        position: "第 2 段 · 第 2 句",
         original: "Although ... , but ...",
         corrected: "Although ..., ...",
         reason: "Although 和 but 不能在同一个主从复合句中同时使用。",
         label: "句子结构"
       },
       {
-        position: "第 3 段 · 第 1 句",
+        position: "第 2 段 · 第 1 句",
         original: "some people is worried",
         corrected: "some people are worried",
         reason: "people 是复数名词，谓语动词应使用 are。",
         label: "主谓一致"
       },
       {
-        position: "第 3 段 · 第 3 句",
+        position: "第 2 段 · 第 3 句",
         original: "should learning",
         corrected: "should learn",
         reason: "情态动词 should 后应使用动词原形。",
@@ -528,6 +526,7 @@ However, some people are worried that students will depend on AI too much. Altho
 
   const els = {
     essay: document.getElementById("essay-input"),
+    essayTitle: document.getElementById("essay-title"),
     wordCount: document.getElementById("word-count"),
     charCount: document.getElementById("char-count"),
     savedState: document.getElementById("saved-state"),
@@ -543,6 +542,14 @@ However, some people are worried that students will depend on AI too much. Altho
     sampleButton: document.getElementById("sample-button"),
     pasteButton: document.getElementById("paste-button"),
     clearButton: document.getElementById("clear-button"),
+    favoriteButton: document.getElementById("favorite-button"),
+    favoriteLabel: document.getElementById("favorite-label"),
+    collectionWrap: document.getElementById("collection-wrap"),
+    collectionButton: document.getElementById("collection-button"),
+    collectionCount: document.getElementById("collection-count"),
+    collectionPanel: document.getElementById("collection-panel"),
+    collectionList: document.getElementById("collection-list"),
+    collectionCloseButton: document.getElementById("collection-close-button"),
     copyReportButton: document.getElementById("copy-report-button"),
     reportBody: document.getElementById("report-body"),
     reportSubtitle: document.getElementById("report-subtitle"),
@@ -570,6 +577,7 @@ However, some people are worried that students will depend on AI too much. Altho
   let isCorrecting = false;
   let correctionVersion = 0;
   let activeAnnotation = null;
+  let currentDraftId = createDraftId();
 
   function escapeHtml(value) {
     return String(value ?? "")
@@ -591,8 +599,188 @@ However, some people are worried that students will depend on AI too much. Altho
       .trim();
   }
 
+  function createDraftId() {
+    return globalThis.crypto?.randomUUID?.() ||
+      `draft-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+
+  function getEssayTitle() {
+    return els.essayTitle.value.trim();
+  }
+
   function setEssayText(text) {
     els.essay.textContent = text;
+  }
+
+  function getCollection() {
+    try {
+      const value = JSON.parse(localStorage.getItem("writewise-collection") || "[]");
+      return Array.isArray(value)
+        ? value.filter((item) => item && item.id && typeof item.text === "string")
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveCollection(items) {
+    try {
+      localStorage.setItem("writewise-collection", JSON.stringify(items));
+      return true;
+    } catch {
+      showToast("浏览器存储空间不可用，暂时无法收藏");
+      return false;
+    }
+  }
+
+  function formatSavedDate(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? ""
+      : new Intl.DateTimeFormat("zh-CN", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).format(date);
+  }
+
+  function getFavoriteStatus() {
+    const saved = getCollection().find((item) => item.id === currentDraftId);
+    if (!saved) return { saved: null, dirty: false };
+    const dirty =
+      saved.title !== getEssayTitle() ||
+      saved.text !== getEssayText() ||
+      saved.level !== currentLevel;
+    return { saved, dirty };
+  }
+
+  function syncFavoriteButton() {
+    const { saved, dirty } = getFavoriteStatus();
+    els.favoriteButton.classList.toggle("is-saved", Boolean(saved) && !dirty);
+    els.favoriteButton.classList.toggle("is-dirty", Boolean(saved) && dirty);
+    els.favoriteButton.setAttribute("aria-pressed", String(Boolean(saved)));
+    els.favoriteLabel.textContent = saved ? (dirty ? "更新收藏" : "已收藏") : "收藏";
+    els.favoriteButton.title = saved
+      ? dirty
+        ? "更新作文集中的当前作文"
+        : "取消收藏"
+      : "收藏当前作文";
+  }
+
+  function renderCollection() {
+    const items = getCollection().sort(
+      (a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime()
+    );
+    els.collectionCount.textContent = items.length;
+    if (!items.length) {
+      els.collectionList.innerHTML =
+        '<p class="collection-empty">还没有收藏作文。<br>填写标题后点击草稿下方的星标即可收藏。</p>';
+      return;
+    }
+    els.collectionList.innerHTML = items
+      .map((item) => {
+        const date = formatSavedDate(item.savedAt);
+        return `
+          <div class="collection-item">
+            <button class="collection-item-open" type="button" data-collection-load="${escapeHtml(item.id)}">
+              <strong>${escapeHtml(item.title || date)}</strong>
+              ${item.title ? `<span>${escapeHtml(date)}</span>` : ""}
+            </button>
+            <button class="collection-delete" type="button" data-collection-delete="${escapeHtml(item.id)}" aria-label="从作文集删除">
+              <svg aria-hidden="true"><use href="#icon-trash"></use></svg>
+            </button>
+          </div>`;
+      })
+      .join("");
+  }
+
+  function setCollectionPanel(open) {
+    els.collectionPanel.hidden = !open;
+    els.collectionButton.setAttribute("aria-expanded", String(open));
+    if (open) renderCollection();
+  }
+
+  function upsertFavorite() {
+    const text = getEssayText();
+    if (!text) {
+      showToast("请先输入作文，再进行收藏");
+      return;
+    }
+
+    const items = getCollection();
+    const index = items.findIndex((item) => item.id === currentDraftId);
+    if (index >= 0) {
+      const current = items[index];
+      const unchanged =
+        current.title === getEssayTitle() &&
+        current.text === text &&
+        current.level === currentLevel;
+      if (unchanged) {
+        items.splice(index, 1);
+        if (saveCollection(items)) {
+          renderCollection();
+          syncFavoriteButton();
+          showToast("已取消收藏");
+        }
+        return;
+      }
+      items[index] = {
+        ...current,
+        title: getEssayTitle(),
+        text,
+        level: currentLevel,
+        savedAt: new Date().toISOString()
+      };
+      if (saveCollection(items)) {
+        renderCollection();
+        syncFavoriteButton();
+        showToast("作文集已更新");
+      }
+      return;
+    }
+
+    items.push({
+      id: currentDraftId,
+      title: getEssayTitle(),
+      text,
+      level: currentLevel,
+      savedAt: new Date().toISOString()
+    });
+    if (saveCollection(items)) {
+      renderCollection();
+      syncFavoriteButton();
+      showToast(getEssayTitle() ? "已收藏到作文集" : "已收藏，作文集将只显示日期");
+    }
+  }
+
+  function loadFavorite(id) {
+    const item = getCollection().find((entry) => entry.id === id);
+    if (!item) return;
+    const status = getFavoriteStatus();
+    const hasUnsavedDraft =
+      getEssayText() &&
+      currentDraftId !== id &&
+      (!status.saved || status.dirty);
+    if (hasUnsavedDraft && !window.confirm("载入作文集会替换当前草稿，是否继续？")) {
+      return;
+    }
+
+    currentDraftId = item.id;
+    els.essayTitle.value = item.title || "";
+    setEssayText(item.text);
+    setLevel(item.level && STANDARDS[item.level] ? item.level : "四级");
+    hideInlineCorrection();
+    els.annotationLegend.hidden = true;
+    updateCounts();
+    setReportState({
+      result: null,
+      subtitle: `已从作文集载入 · ${item.title || formatSavedDate(item.savedAt)}`,
+      status: "待检查",
+      empty: true
+    });
+    setCollectionPanel(false);
+    scheduleDraftSave();
+    syncFavoriteButton();
   }
 
   function hideInlineCorrection() {
@@ -654,6 +842,8 @@ However, some people are worried that students will depend on AI too much. Altho
     saveTimer = setTimeout(() => {
       try {
         localStorage.setItem("writewise-draft", getEssayText());
+        localStorage.setItem("writewise-draft-title", getEssayTitle());
+        localStorage.setItem("writewise-draft-id", currentDraftId);
         els.savedState.textContent = "已自动保存";
         els.savedState.classList.add("visible");
       } catch {
@@ -1543,6 +1733,8 @@ However, some people are worried that students will depend on AI too much. Altho
   }
 
   function loadSample() {
+    currentDraftId = createDraftId();
+    els.essayTitle.value = SAMPLE_TITLE;
     setEssayText(SAMPLE_ESSAY);
     updateCounts();
     els.savedState.textContent = "示例已载入";
@@ -1557,6 +1749,7 @@ However, some people are worried that students will depend on AI too much. Altho
     });
     showEditorAnnotations(result.errors, SAMPLE_ESSAY);
     els.correctLabel.textContent = "检查作文";
+    syncFavoriteButton();
   }
 
   function resetReportAfterEdit() {
@@ -1595,6 +1788,12 @@ However, some people are worried that students will depend on AI too much. Altho
     hideInlineCorrection();
     updateCounts();
     resetReportAfterEdit();
+    syncFavoriteButton();
+    scheduleDraftSave();
+  });
+
+  els.essayTitle.addEventListener("input", () => {
+    syncFavoriteButton();
     scheduleDraftSave();
   });
 
@@ -1652,11 +1851,46 @@ However, some people are worried that students will depend on AI too much. Altho
     hideInlineCorrection();
     updateCounts();
     resetReportAfterEdit();
+    syncFavoriteButton();
     scheduleDraftSave();
     els.essay.focus();
   });
 
   els.closeCorrectionButton.addEventListener("click", hideInlineCorrection);
+
+  els.favoriteButton.addEventListener("click", upsertFavorite);
+
+  els.collectionButton.addEventListener("click", () => {
+    setCollectionPanel(els.collectionPanel.hidden);
+  });
+
+  els.collectionCloseButton.addEventListener("click", () => setCollectionPanel(false));
+
+  els.collectionList.addEventListener("click", (event) => {
+    const loadTarget = event.target.closest("[data-collection-load]");
+    if (loadTarget) {
+      loadFavorite(loadTarget.dataset.collectionLoad);
+      return;
+    }
+    const deleteTarget = event.target.closest("[data-collection-delete]");
+    if (!deleteTarget) return;
+    const item = getCollection().find((entry) => entry.id === deleteTarget.dataset.collectionDelete);
+    if (!item) return;
+    if (!window.confirm(`从作文集删除“${item.title || formatSavedDate(item.savedAt)}”？`)) return;
+    const items = getCollection().filter((entry) => entry.id !== item.id);
+    if (saveCollection(items)) {
+      if (item.id === currentDraftId) currentDraftId = createDraftId();
+      renderCollection();
+      syncFavoriteButton();
+      showToast("已从作文集删除");
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!els.collectionPanel.hidden && !els.collectionWrap.contains(event.target)) {
+      setCollectionPanel(false);
+    }
+  });
 
   els.correctButton.addEventListener("click", () => {
     runCorrection();
@@ -1672,6 +1906,8 @@ However, some people are worried that students will depend on AI too much. Altho
       showToast("草稿已经是空的");
       return;
     }
+    currentDraftId = createDraftId();
+    els.essayTitle.value = "";
     setEssayText("");
     hideInlineCorrection();
     els.annotationLegend.hidden = true;
@@ -1684,6 +1920,7 @@ However, some people are worried that students will depend on AI too much. Altho
     });
     els.correctLabel.textContent = "检查作文";
     els.essay.focus();
+    syncFavoriteButton();
     scheduleDraftSave();
   });
 
@@ -1725,6 +1962,7 @@ However, some people are worried that students will depend on AI too much. Altho
         empty: true
       });
       els.correctLabel.textContent = "检查作文";
+      syncFavoriteButton();
       showToast(`已切换为${STANDARDS[level].name}，不会自动检查`);
     });
   });
@@ -1789,21 +2027,23 @@ However, some people are worried that students will depend on AI too much. Altho
       }
     });
 
+    let savedDraft = "";
+    let savedTitle = "";
+    let savedDraftId = "";
     try {
       const savedLevel = localStorage.getItem("writewise-level");
       if (savedLevel && STANDARDS[savedLevel]) currentLevel = savedLevel;
+      savedDraft = localStorage.getItem("writewise-draft") || "";
+      savedTitle = localStorage.getItem("writewise-draft-title") || "";
+      savedDraftId = localStorage.getItem("writewise-draft-id") || "";
     } catch {
       // Use the default standard when storage is unavailable.
     }
     setLevel(currentLevel);
-    let savedDraft = "";
-    try {
-      savedDraft = localStorage.getItem("writewise-draft") || "";
-    } catch {
-      // Storage can be unavailable in restricted browsing modes.
-    }
 
     if (savedDraft.trim() && savedDraft.trim() !== SAMPLE_ESSAY.trim()) {
+      currentDraftId = savedDraftId || createDraftId();
+      els.essayTitle.value = savedTitle;
       setEssayText(savedDraft);
       updateCounts();
       setReportState({
@@ -1819,6 +2059,8 @@ However, some people are worried that students will depend on AI too much. Altho
       updateCounts();
     }
 
+    renderCollection();
+    syncFavoriteButton();
   }
 
   init();

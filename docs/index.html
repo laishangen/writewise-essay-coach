@@ -8,7 +8,7 @@
       content="WriteWise AI 英语作文批改与润色工作台，帮助你把草稿变成更清晰、更自然的英文表达。"
     />
     <title>WriteWise · AI 英语作文批改</title>
-    <link rel="stylesheet" href="styles.css?v=20261127-1" />
+    <link rel="stylesheet" href="styles.css?v=20261127-2" />
   </head>
   <body>
     <svg class="svg-sprite" aria-hidden="true">
@@ -50,6 +50,9 @@
       <symbol id="icon-history" viewBox="0 0 24 24">
         <path d="M3.5 12a8.5 8.5 0 1 0 2.2-5.7L3.5 8.5" />
         <path d="M3.5 4.5v4h4M12 7.5V12l3 2" />
+      </symbol>
+      <symbol id="icon-star" viewBox="0 0 24 24">
+        <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z" />
       </symbol>
     </svg>
 
@@ -172,10 +175,35 @@
                   <button class="level-chip" type="button" data-level="雅思小作文">雅思小作文</button>
                   <button class="level-chip" type="button" data-level="雅思大作文">雅思大作文</button>
                 </div>
-                <button class="sample-button" type="button" id="sample-button">
-                  <svg aria-hidden="true"><use href="#icon-sparkles"></use></svg>
-                  使用示例
-                </button>
+                <div class="editor-toolbar-actions">
+                  <button class="sample-button" type="button" id="sample-button">
+                    <svg aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+                    使用示例
+                  </button>
+                  <div class="collection-wrap" id="collection-wrap">
+                    <button
+                      class="collection-button"
+                      type="button"
+                      id="collection-button"
+                      aria-haspopup="true"
+                      aria-expanded="false"
+                    >
+                      <svg aria-hidden="true"><use href="#icon-star"></use></svg>
+                      作文集
+                      <span id="collection-count">0</span>
+                    </button>
+                    <div class="collection-panel" id="collection-panel" hidden>
+                      <div class="collection-panel-head">
+                        <div>
+                          <strong>我的作文集</strong>
+                          <span>保存在当前浏览器</span>
+                        </div>
+                        <button type="button" id="collection-close-button" aria-label="关闭作文集">×</button>
+                      </div>
+                      <div class="collection-list" id="collection-list"></div>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div class="standard-note" id="standard-note">
@@ -185,6 +213,17 @@
                 </div>
                 <p id="standard-focus">重点看基础语法、常用词汇和清晰结构，表达准确比追求难词更重要。</p>
               </div>
+
+              <label class="essay-title-row" for="essay-title">
+                <span>标题：</span>
+                <input
+                  id="essay-title"
+                  type="text"
+                  maxlength="120"
+                  autocomplete="off"
+                  placeholder="可选；未填写时作文集只显示日期"
+                />
+              </label>
 
               <div class="editor-paper">
                 <span class="sr-only" id="essay-label">输入英语作文</span>
@@ -226,6 +265,16 @@
                   <span class="saved-state" id="saved-state">示例已载入</span>
                 </div>
                 <div class="editor-tools">
+                  <button
+                    class="text-button favorite-button"
+                    type="button"
+                    id="favorite-button"
+                    aria-pressed="false"
+                    title="收藏当前作文"
+                  >
+                    <svg aria-hidden="true"><use href="#icon-star"></use></svg>
+                    <span id="favorite-label">收藏</span>
+                  </button>
                   <button class="text-button" type="button" id="paste-button">
                     <svg aria-hidden="true"><use href="#icon-clipboard"></use></svg>
                     粘贴
@@ -354,6 +403,6 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="app.js?v=20261127-1"></script>
+    <script src="app.js?v=20261127-2"></script>
   </body>
 </html>
