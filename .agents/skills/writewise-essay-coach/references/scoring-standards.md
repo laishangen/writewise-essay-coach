@@ -6,7 +6,14 @@ These profiles are for practice feedback. They are not official score conversion
 
 - Scale: 15 points.
 - Suggested length: 120-180 words.
-- Internal criteria used by WriteWise: grammar 4, vocabulary 4, sentence variety 4, logic 3.
+- Internal criteria used by WriteWise: grammar 4, vocabulary 4, sentence variety 4, logic 3. These are diagnostic guidance, not official subscores.
+- Official marking: global scoring by overall impression (总体印象评分), reward scores rather than point deductions per error. Bands: 14 (13-15), 11 (10-12), 8 (7-9), 5 (4-6), 2 (1-3).
+- Official band anchors:
+  - 14: on topic, ideas clearly expressed, text smooth and coherent, essentially no language errors apart from a few minor slips.
+  - 11: on topic, ideas clearly expressed, text coherent, a small number of language errors.
+  - 8: broadly on topic, some ideas unclear, barely coherent, many language errors including some serious ones.
+  - 5: broadly on topic, ideas unclear, poor coherence, many serious language errors.
+  - 2: unclear organization, confused thinking, fragmented language, most sentences faulty.
 - Priority: basic accuracy, clear organization, understandable examples, and natural everyday academic language.
 - Correction focus: spelling, subject-verb agreement, tense, verb form, sentence fragments, punctuation, common collocations.
 - Polishing style: clear and controlled. Prefer a correct simple sentence over an inaccurate difficult sentence.
@@ -15,18 +22,24 @@ These profiles are for practice feedback. They are not official score conversion
 
 - Scale: 15 points.
 - Suggested length: 150-200 words.
-- Internal criteria used by WriteWise: grammar 4, vocabulary 4, sentence variety 4, argumentative coherence 3.
+- Internal criteria used by WriteWise: grammar 4, vocabulary 4, sentence variety 4, argumentative coherence 3. These are diagnostic guidance, not official subscores.
+- Official marking: same five-band global scoring scale as CET-4 (14/11/8/5/2). At the same band, a CET-6 script is expected to show tighter wording, wider lexical range, and more explicit argumentation than a CET-4 script.
 - Priority: accuracy plus lexical range, varied sentence patterns, and explicit links between ideas.
 - Correction focus: all CET-4 fundamentals, plus word choice, collocation, repetition, paragraph cohesion, and awkward complex sentences.
 - Polishing style: precise but natural. Improve lexical variety and sentence rhythm without making the essay sound inflated.
 
 ## Postgraduate English
 
-- Default profile: English I large essay.
+- Default profile: English I large essay (考研英语一大作文, B 节).
 - Scale: 20 points.
 - Suggested length for English I: 160-200 words. If the user specifies English II, use its shorter task requirements instead.
 - Internal criteria used by WriteWise: grammar 5, vocabulary and collocation 5, sentence complexity 5, discourse logic 5.
 - Priority: complete content points, visible argumentation, formal written English, paragraph organization, and controlled complexity.
+- Official band anchors (B 节):
+  - 17-20 (第五档): all content points; rich grammatical structures and vocabulary; natural, fluent language with very few errors; effective cohesive devices and clear organization; appropriate format and register.
+  - 13-16 (第四档): all points except one or two minor ones; fairly rich structures and vocabulary; basically accurate, with occasional errors only in complex structures or advanced vocabulary; appropriate cohesion; adequate format and register.
+  - 9-12 (第三档): most content points; structures and vocabulary meet the task; some errors that do not block understanding; simple cohesive devices; broadly reasonable format and register.
+  - 5-8 / 1-4: missed or weakly developed points, limited structures and vocabulary, frequent errors that impede meaning, little or no cohesion.
 - Correction focus: logic gaps, fragments, tense consistency, word choice, redundancy, weak topic sentences, and spoken-language phrasing.
 - Polishing style: formal and analytical. Prefer a clear argument chain over decorative adjectives.
 
@@ -41,6 +54,14 @@ These profiles are for practice feedback. They are not official score conversion
   4. Grammatical Range and Accuracy
 - Overall writing band: average the four criterion bands, then round to the nearest 0.5.
 - Priority: write a clear overview, select and report key features, make accurate comparisons, and support descriptions with data.
+- Official Task Achievement anchors:
+  - Band 8: all requirements covered appropriately and sufficiently; key features skilfully selected, clearly presented, highlighted, and illustrated.
+  - Band 7: requirements covered; relevant and accurate content with a few omissions; key features covered and clearly highlighted; a clear overview, data appropriately categorised, main trends or differences identified.
+  - Band 6: key features covered and adequately highlighted; a relevant overview attempted; information selected and supported with figures/data; some irrelevant or inaccurate detail may appear.
+  - Band 5 and below: key features partly covered, overview unclear or missing, description too general or inaccurate.
+- Official Coherence and Cohesion anchors: Band 7 requires logical organisation, clear progression, a range of cohesive devices including reference and substitution used flexibly, and effective paragraphing; Band 8 adds ease of reading and well-managed cohesion; Band 9 is effortless with skilful paragraphing.
+- Official Lexical Resource anchors: Band 7 shows sufficient flexibility and precision, some less common/idiomatic items, and an awareness of style and collocation though inappropriacies occur; Band 8 uses a wide resource fluently and flexibly with skilful uncommon/idiomatic items and only occasional errors.
+- Official Grammatical Range and Accuracy anchors: Band 7 uses a variety of complex structures with some flexibility and accuracy, with frequent error-free sentences; Band 8 uses a wide range of structures flexibly and accurately, with the majority of sentences error-free and well-managed punctuation.
 - Common failure: treating a chart description as an opinion essay, listing every number without selecting key trends, or omitting an overview.
 - Correction focus: objective reporting, data accuracy, comparison language, grouping, precision, complex-sentence accuracy, and spelling.
 - Polishing style: academic but readable. Do not reward obscure vocabulary when it reduces precision or naturalness.
@@ -54,7 +75,16 @@ These profiles are for practice feedback. They are not official score conversion
   2. Coherence and Cohesion
   3. Lexical Resource
   4. Grammatical Range and Accuracy
-- Overall writing band: average the four criterion bands, then round to the nearest 0.5.
+- Overall writing band: average the four criterion bands, then round to the nearest 0.5. Task 2 carries more weight than Task 1 in the real writing score; do not apply Task 1 criteria here.
+- Official Task Response anchors:
+  - Band 9: prompt explored in depth; clear and fully developed position directly answering the question; ideas relevant, fully extended and well supported; lapses extremely rare.
+  - Band 8: prompt appropriately and sufficiently addressed; clear and well-developed position; ideas relevant, well extended and supported; occasional omissions possible.
+  - Band 7: main parts of the prompt addressed; clear and developed position; main ideas extended and supported but with a tendency to over-generalise or a lack of focus and precision in support.
+  - Band 6: prompt addressed; position relevant but conclusions unclear or repetitive; ideas relevant but insufficiently developed; over-generalisation.
+- Official Coherence and Cohesion anchors: Band 7 requires logical organisation, clear progression, flexible use of cohesive devices with some inaccuracies or over/under use, and generally effective paragraphing; Band 8 requires ideas logically sequenced and cohesion well managed; Band 9 is effortless with skilful paragraphing.
+- Official Lexical Resource anchors: Band 7 shows sufficient flexibility and precision, some less common/idiomatic items, and awareness of style and collocation though inappropriacies occur; Band 8 uses a wide resource fluently and flexibly with skilful uncommon/idiomatic items and only occasional errors in word choice, collocation, spelling, or word formation.
+- Official Grammatical Range and Accuracy anchors: Band 7 uses a variety of complex structures with some flexibility and accuracy, with frequent error-free sentences; Band 8 uses a wide range of structures flexibly and accurately, with the majority of sentences error-free and well-managed punctuation.
+- Penalties: partly or wholly memorised language, copied prompts, bullet points, or note form must be penalised. A response of 20 words or fewer is Band 1.
 - Priority: answer every part of the question, maintain a clear position, develop ideas with examples, organize paragraphs, and use accurate varied grammar.
 - Correction focus: task completeness, paragraph function, cohesion, collocation, precision, complex-sentence accuracy, and spelling.
 - Polishing style: academic, precise, and readable. Do not reward obscure vocabulary when it reduces precision or naturalness.

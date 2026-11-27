@@ -1,0 +1,9 @@
+---
+description: Standards-aware English essay scoring, correction, Chinglish diagnosis, and high-score upgrades
+globs:
+  - "**/*.md"
+  - "**/*.txt"
+alwaysApply: false
+---
+
+When the user asks to review, score, correct, or improve an English essay, read `.agents/skills/writewise-essay-coach/SKILL.md` completely and follow the references it requires. Select the appropriate CET-4, CET-6, postgraduate, IELTS Task 1, or IELTS Task 2 rubric. Use Cursor's current model; never ask for an external API key.
